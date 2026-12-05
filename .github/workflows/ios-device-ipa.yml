@@ -1,0 +1,59 @@
+name: iOS Device IPA Build
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "audit_ios/**"
+      - ".github/workflows/ios-device-ipa.yml"
+
+jobs:
+  build-device-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: audit_ios
+        run: xcodegen generate --spec project.yml
+
+      - name: Build for physical iPhone (unsigned)
+        working-directory: audit_ios
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project TakhfifKhanvar.xcodeproj \
+            -scheme TakhfifKhanvar \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO \
+            build | tee device-build.log
+
+      - name: Package unsigned IPA
+        working-directory: audit_ios
+        run: |
+          APP_PATH="build-device/Build/Products/Release-iphoneos/TakhfifKhanvar.app"
+          test -d "$APP_PATH"
+          mkdir -p ipa/Payload
+          cp -R "$APP_PATH" ipa/Payload/
+          cd ipa
+          ditto -c -k --sequesterRsrc --keepParent Payload ../Takhfifkhanvar-unsigned.ipa
+
+      - name: Upload IPA and build log
+        uses: actions/upload-artifact@v4
+        with:
+          name: takhfifkhanvar-ios-device-unsigned-ipa
+          path: |
+            audit_ios/Takhfifkhanvar-unsigned.ipa
+            audit_ios/device-build.log
+          if-no-files-found: error
+          retention-days: 14
