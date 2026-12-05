@@ -13,7 +13,6 @@ final class AppViewModel: ObservableObject {
     @Published var status = "آماده؛ برای دریافت اطلاعات، فروشگاه را انتخاب کنید."
     @Published var progress = 0.0
     @Published var completedPages = 0
-    @Published var totalPages = 0
     @Published var errors: [String] = []
     @Published var showRefahNotice = false
     @Published var currentPage = 0
