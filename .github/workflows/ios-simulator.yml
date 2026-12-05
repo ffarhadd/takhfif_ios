@@ -1,0 +1,59 @@
+name: iOS Simulator Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-simulator:
+    name: Build iOS app (simulator)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: audit_ios
+        run: xcodegen generate --spec project.yml
+
+      - name: Build for iOS Simulator
+        working-directory: audit_ios
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project TakhfifKhanvar.xcodeproj \
+            -scheme TakhfifKhanvar \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build 2>&1 | tee build/ios-build.log
+
+      - name: Upload simulator app and build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: takhfifkhanvar-ios-simulator-build
+          path: |
+            audit_ios/build/Build/Products/Debug-iphonesimulator/*.app
+            audit_ios/build/ios-build.log
+          if-no-files-found: warn
+          retention-days: 7
