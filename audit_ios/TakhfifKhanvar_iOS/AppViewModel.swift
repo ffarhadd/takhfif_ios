@@ -13,11 +13,12 @@ final class AppViewModel: ObservableObject {
     @Published var status = "آماده؛ برای دریافت اطلاعات، فروشگاه را انتخاب کنید."
     @Published var progress = 0.0
     @Published var completedPages = 0
+    @Published var totalPages = 0
     @Published var errors: [String] = []
     @Published var showRefahNotice = false
     @Published var currentPage = 0
 
-    let cache = LocalCache()
+    var cache = LocalCache()
     private var fetchTask: Task<Void, Never>?
     private var cacheSubscription: AnyCancellable?
     private var control: FetchControl?
@@ -82,7 +83,6 @@ final class AppViewModel: ObservableObject {
     }
 
     var totalMatches: Int { filteredProducts.count }
-    var totalPages: Int { max(1, (totalMatches + productsPerPage - 1) / productsPerPage) }
     var visibleProducts: [Product] {
         let safePage = min(max(currentPage, 0), totalPages - 1)
         let start = safePage * productsPerPage
